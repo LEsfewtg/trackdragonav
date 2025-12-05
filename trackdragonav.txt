@@ -1,0 +1,75 @@
+-- 📦 Services
+local HttpService = game:GetService("HttpService")
+local plr = game.Players.LocalPlayer
+local data = plr:WaitForChild("Data")
+
+local url = "https://animevanguard4x4.x10.mx/webhook.php"  -- đổi nếu cần
+local delayTime = 15 -- giây
+
+-- =========================
+-- ====== WORLD MAP ========
+-- =========================
+local WORLD_BY_PLACEID = {
+    [4601778915]        = "Undercity",
+    [3475397644]        = "Origins",
+    [3475419198]        = "Grassland",
+    [3475422608]        = "Jungle",
+    [3487210751]        = "Volcano",
+    [3623549100]        = "Tundra",
+    [3737848045]        = "Ocean",
+    [3752680052]        = "Desert",
+    [4174118306]        = "Fantasy",
+    [4728805070]        = "Wasteland",
+    [4869039553]        = "Prehistoric",
+    [125804922932357]   = "Shinrin",
+}
+
+local function GetCurrentWorldName()
+    return WORLD_BY_PLACEID[game.PlaceId] or ("PlaceId_" .. tostring(game.PlaceId))
+end
+
+-- =========================
+-- ========= COINS =========
+-- =========================
+-- path: Players.LocalPlayer.Data.Currency.Coins
+local function GetCoins()
+    local ok, value = pcall(function()
+        return data
+            :WaitForChild("Currency")
+            :WaitForChild("Coins").Value
+    end)
+    if ok and typeof(value) == "number" then
+        return value
+    end
+    return 0
+end
+
+-- =========================
+-- ====== SEND LOOP ========
+-- =========================
+while task.wait(delayTime) do
+    local worldName  = GetCurrentWorldName()
+    local coinsValue = GetCoins()
+
+    local body =
+        "userid=" .. HttpService:UrlEncode(_G.Config.UserID) ..
+        "&discord_id=" .. HttpService:UrlEncode(_G.Config.discord_id) ..
+        "&note=" .. HttpService:UrlEncode(_G.Config.Note) ..
+        "&player=" .. HttpService:UrlEncode(plr.Name) ..
+        "&world=" .. HttpService:UrlEncode(worldName) ..
+        "&coins=" .. HttpService:UrlEncode(tostring(coinsValue)) ..
+        "&ts=" .. HttpService:UrlEncode(tostring(os.time()))
+
+    local req = (http_request or request or (syn and syn.request))
+    if req then
+        req({
+            Url = url,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/x-www-form-urlencoded" },
+            Body = body
+        })
+        print("✅ Sent:", body)
+    else
+        warn("❌ Executor không hỗ trợ http_request/request")
+    end
+end
